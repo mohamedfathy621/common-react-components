@@ -3,18 +3,35 @@ import CommonInputField from "./common-input-field";
 import type { Dispatch, SetStateAction } from "react";
 import CommonAnimationWrapper from "./common-animation-wrapper";
 
-interface SearchBarProps {
+interface commonSearchBarProps {
   searchFunction: (search: string) => Promise<{ name: string; id: string }[]>;
-  setChoice: Dispatch<SetStateAction<{ name: string; id: string } | null>>;
-  choice: { name: string; id: string } | null;
   label: string;
+  minimumSearchLength?: number;
 }
+
+type SearchBarProps = commonSearchBarProps &
+  (
+    | {
+        type: "Select";
+        choice: { name: string; id: string } | null;
+        setChoice: Dispatch<
+          SetStateAction<{ name: string; id: string } | null>
+        >;
+      }
+    | {
+        type: "Auto";
+        choice: string;
+        setChoice: Dispatch<SetStateAction<string>>;
+      }
+  );
 
 function SearchBar({
   searchFunction,
   setChoice,
   choice,
   label,
+  type,
+  minimumSearchLength = 3,
 }: SearchBarProps) {
   const [value, setValue] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
@@ -24,8 +41,8 @@ function SearchBar({
 
   useEffect(() => {
     let timer: number | undefined = undefined;
-    async function loadUsers() {
-      if (value && value.length >= 3) {
+    async function debounceSelect() {
+      if (value && value.length >= minimumSearchLength) {
         setLoading(true);
         timer = setTimeout(async () => {
           try {
@@ -40,7 +57,33 @@ function SearchBar({
       }
     }
 
-    void loadUsers();
+    async function debounceAuto() {
+      if (
+        value &&
+        value.length >= minimumSearchLength &&
+        type === "Auto" &&
+        value != choice
+      ) {
+        setLoading(true);
+        timer = setTimeout(async () => {
+          try {
+            setChoice(value);
+          } catch {
+            console.log("sorry");
+          } finally {
+            setLoading(false);
+          }
+        }, 1000);
+      }
+      clearTimeout(timer);
+    }
+
+    if (type === "Auto") {
+      void debounceAuto();
+    } else {
+      void debounceSelect();
+    }
+
     if (timer) {
       return () => clearTimeout(timer);
     }
@@ -57,32 +100,40 @@ function SearchBar({
         loading={loading}
         icon="bx bx-search"
         locked={choice !== null}
-        unlock={() => setChoice(null)}
+        unlock={() => {
+          if (type === "Auto") {
+            setChoice("");
+          } else {
+            setChoice(null);
+          }
+        }}
       ></CommonInputField>
-      <CommonAnimationWrapper
-        scaleOnY={true}
-        fade={true}
-        condition={
-          !loading && value.length >= 3 && results !== null && choice === null
-        }
-      >
-        <div className="w-full absolute top-1 border border-slate-500 rounded-xl bg-white flex flex-col gap-2 max-h-80 overflow-y-auto  overflow-x-hidden">
-          {results && results.length === 0 ? (
-            <h1 className="m-auto text-slate-600 my-4"> No Results Found</h1>
-          ) : (
-            results &&
-            results.map((result) => (
-              <h1
-                key={`${result.name}-${result.id}`}
-                className="text-sm py-3 px-5 hover:bg-slate-300 cursor-pointer"
-                onClick={() => setChoice(result)}
-              >
-                {result.name}
-              </h1>
-            ))
-          )}
-        </div>
-      </CommonAnimationWrapper>
+      {type === "Select" && (
+        <CommonAnimationWrapper
+          scaleOnY={true}
+          fade={true}
+          condition={
+            !loading && value.length >= 3 && results !== null && choice === null
+          }
+        >
+          <div className="w-full absolute top-1 border border-slate-500 rounded-xl bg-white flex flex-col gap-2 max-h-80 overflow-y-auto  overflow-x-hidden">
+            {results && results.length === 0 ? (
+              <h1 className="m-auto text-slate-600 my-4"> No Results Found</h1>
+            ) : (
+              results &&
+              results.map((result) => (
+                <h1
+                  key={`${result.name}-${result.id}`}
+                  className="text-sm py-3 px-5 hover:bg-slate-300 cursor-pointer"
+                  onClick={() => setChoice(result)}
+                >
+                  {result.name}
+                </h1>
+              ))
+            )}
+          </div>
+        </CommonAnimationWrapper>
+      )}
     </>
   );
 }
