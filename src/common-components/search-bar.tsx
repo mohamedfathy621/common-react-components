@@ -93,7 +93,7 @@ function SearchBar({
     <>
       <CommonInputField
         type="text"
-        value={value}
+        value={choice && type === "Select" ? choice.name : value}
         setValue={setValue}
         label={label}
         id={"search"}

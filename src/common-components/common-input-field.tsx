@@ -10,6 +10,9 @@ interface BaseCommonInputFieldProps {
   loading?: boolean;
   locked?: boolean;
   unlock?: () => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
+  disabled?: boolean;
 }
 
 type CommonInputFieldProps = BaseCommonInputFieldProps &
@@ -45,6 +48,9 @@ function CommonInputField({
   icon,
   loading,
   locked,
+  disabled = false,
+  onBlur,
+  onFocus,
   unlock,
 }: CommonInputFieldProps) {
   const inputLabel = <label htmlFor={id}>{label}</label>;
@@ -115,13 +121,16 @@ function CommonInputField({
       type={type as "text" | "number"}
       placeholder={placeHolder}
       value={value as string | number}
-      disabled={locked}
+      disabled={locked || disabled}
       onChange={(e) =>
         (setValue as (value: React.SetStateAction<string | number>) => void)(
           e.target.value,
         )
       }
-      className={`w-full ${locked ? "bg-black/30 border-0" : "bg-white border-2"} p-2 rounded-xl  border-gray-300  outline-none focus-within:border-[#1E104E] transition-colors`}
+      onFocus={onFocus}
+      onBlur={onBlur}
+      autoComplete="off"
+      className={`w-full ${locked || disabled ? "bg-black/30 border-0" : "bg-white border-2"} p-2 rounded-xl  border-gray-300  outline-none focus-within:border-[#1E104E] transition-colors`}
     ></input>
   );
 
