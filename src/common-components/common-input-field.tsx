@@ -18,7 +18,7 @@ interface BaseCommonInputFieldProps {
 type CommonInputFieldProps = BaseCommonInputFieldProps &
   (
     | {
-        type: "text" | "text-box";
+        type: "text" | "text-box" | "password";
         value: string;
         setValue: Dispatch<SetStateAction<string>>;
       }
@@ -118,7 +118,7 @@ function CommonInputField({
   const plainInput = (
     <input
       id={id}
-      type={type as "text" | "number"}
+      type={type as "text" | "number" | "password"}
       placeholder={placeHolder}
       value={value as string | number}
       disabled={locked || disabled}
